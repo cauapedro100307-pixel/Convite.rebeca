@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Convite Luz das Lanternas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500&display=swap">
+<meta name="description" content="Convite digital de aniversário de 15 anos que só abre quando o convidado canta. Tema noite com lanternas douradas flutuando. Depois de desbloquear, mostra data e local, dress code e confirmação de presença por WhatsApp. Parecido com convite interativo de debutante para celular.">
+<style>
+/* Layout: uma coluna de celular. Tela 1 = lanterna que acende com a voz. Tela 2 = convite com 4 atalhos que abrem painéis. */
+:root{
+  --night:#0d0b2e;
+  --night-2:#1b1650;
+  --dusk:#3a2f8f;
+  --gold:#f6c76a;
+  --gold-soft:#ffe9b8;
+  --rose:#e8a0bf;
+  --ink:#f4efff;
+  --mute:#b9b2e0;
+  --line:rgba(246,199,106,.28);
+  --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --ui:'Jost','Helvetica Neue',Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--night);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;overflow-x:hidden;
+}
+body::before{content:"";position:fixed;inset:0;z-index:0;
+  background:radial-gradient(120% 80% at 50% 100%,#3a2f8f 0%,rgba(58,47,143,0) 60%),radial-gradient(90% 60% at 50% 0%,#1b1650 0%,rgba(27,22,80,0) 70%);}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding-block:28px 24px;overflow-y:auto}
+.screen[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance}
+.eyebrow{font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin:0}
+button,a.btn{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+
+/* ---------- Tela 1: cantar ---------- */
+#gate{justify-content:safe center;gap:12px}
+#gate h1{font-size:clamp(2.1rem,9vw,2.8rem);font-style:italic;color:var(--gold-soft);line-height:1.08}
+#gate .lead{color:var(--mute);margin:0;max-width:30ch}
+.lantern-wrap{position:relative;width:min(44vw,170px);aspect-ratio:3/4;margin:8px 0}
+.lantern{--glow:0;width:100%;height:100%;display:block;overflow:visible;
+  filter:drop-shadow(0 0 calc(10px + 46px*var(--glow)) rgba(246,199,106,calc(.12 + .75*var(--glow))));
+  transition:filter .35s ease}
+.lantern .flame{opacity:calc(.25 + .75*var(--glow));transform-origin:50% 70%;transform-box:fill-box}
+.lantern .body{fill:url(#lg);opacity:calc(.35 + .65*var(--glow))}
+.lantern.on .flame{animation:flick 1.4s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scale(1)}50%{transform:scale(1.08,1.14)}}
+.lantern-wrap.rise{animation:rise 1.6s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes rise{to{transform:translateY(-120vh) scale(.6);opacity:0}}
+.meter{width:min(70vw,260px);height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.meter i{display:block;height:100%;width:calc(var(--p,0)*100%);background:linear-gradient(90deg,var(--rose),var(--gold));transition:width .3s ease}
+#status{min-height:1.5em;margin:0;font-size:.95rem;color:var(--gold-soft)}
+.sing{margin-top:4px;display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:99px;border:1px solid var(--gold);
+  background:linear-gradient(180deg,rgba(246,199,106,.22),rgba(246,199,106,.08));color:var(--gold-soft);font-size:1rem;letter-spacing:.04em}
+.sing[aria-pressed="true"]{background:var(--gold);color:var(--night)}
+.sing svg{width:20px;height:20px}
+.skip{background:none;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:.85rem;padding:8px}
+.heard{min-height:2.6em;margin:0;font-family:var(--display);font-style:italic;font-size:1.15rem;color:var(--ink);opacity:.9;max-width:32ch}
+
+/* ---------- Tela 2: convite ---------- */
+#invite{justify-content:flex-start;gap:6px;animation:fade 1.2s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#invite .name{font-size:clamp(3.2rem,16vw,4.6rem);font-style:italic;font-weight:500;color:var(--gold-soft);line-height:.95;margin-top:8px;text-shadow:0 0 28px rgba(246,199,106,.45)}
+#invite .age{font-size:1.6rem;font-style:italic;color:var(--rose);margin-top:2px}
+.when{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin:26px 0 8px;width:100%}
+.when .sep{width:1px;height:56px;background:var(--line)}
+.when b{display:block;font-family:var(--display);font-size:3rem;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.when span{display:block;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--mute);margin-top:6px}
+.place{margin:6px 0 0;font-size:.78rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+.place small{display:block;color:var(--mute);letter-spacing:.2em;margin-top:2px}
+.count{margin:18px 0 0;font-family:var(--display);font-style:italic;font-size:1.2rem;color:var(--mute)}
+.actions{margin-top:auto;padding-top:26px;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--ink);padding:4px 0;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;line-height:1.25}
+.act .ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);background:rgba(246,199,106,.1);color:var(--gold);transition:transform .2s,background .2s}
+.act:hover .ic,.act:focus-visible .ic{background:rgba(246,199,106,.24);transform:translateY(-2px)}
+.act .ic svg{width:24px;height:24px}
+
+/* ---------- Painéis ---------- */
+#scrim{position:fixed;inset:0;z-index:20;background:rgba(7,6,28,.7);opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.open{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0 auto;max-width:480px;max-height:86%;overflow-y:auto;
+  background:linear-gradient(180deg,var(--night-2),var(--night));border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;
+  padding:26px max(22px,env(safe-area-inset-left,0px)) calc(28px + env(safe-area-inset-bottom,0px));
+  transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+#sheet.open{transform:none;visibility:visible}
+#sheet h2{font-size:2rem;font-style:italic;color:var(--gold-soft);text-align:center}
+#sheet .sub{text-align:center;color:var(--mute);margin:6px 0 18px;font-family:var(--display);font-style:italic;font-size:1.15rem}
+#close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--ink);font-size:1.3rem;line-height:1}
+.kv{display:grid;gap:14px;margin:0 0 18px;text-align:center}
+.kv dt{font-size:.7rem;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin:0}
+.kv dd{margin:2px 0 0;font-family:var(--display);font-size:1.35rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:99px;border:1px solid var(--gold);background:transparent;color:var(--gold-soft);text-decoration:none;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;min-height:46px}
+.btn.fill{background:var(--gold);color:var(--night);font-weight:500}
+.btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+label{display:block;text-align:left;font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:14px 0 6px}
+input[type=text],input[type=tel]{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit}
+input::placeholder{color:rgba(185,178,224,.6)}
+.key{margin:6px auto 16px;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;text-align:center;font-variant-numeric:tabular-nums;word-break:break-all;user-select:all;font-size:1.05rem}
+.swatches{display:flex;justify-content:center;gap:10px;margin:8px 0 18px}
+.swatches i{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+.note{font-size:.85rem;color:var(--mute);text-align:center;margin:12px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:40;background:var(--gold);color:var(--night);padding:10px 18px;border-radius:99px;font-size:.85rem;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main>
+  <!-- TELA 1 -->
+  <section id="gate" class="screen" aria-live="polite">
+    <p class="eyebrow">Você foi convidado</p>
+    <h1>Cante para acender a lanterna</h1>
+    <p class="lead" id="lead">Este convite só abre com a sua voz. Cante o Parabéns, ou qualquer música, por alguns segundos.</p>
+
+    <div class="lantern-wrap" id="lwrap">
+      <svg class="lantern" id="lantern" viewBox="0 0 120 160" role="img" aria-label="Lanterna que acende conforme você canta">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b8"/><stop offset=".6" stop-color="#f6c76a"/><stop offset="1" stop-color="#c9822c"/></linearGradient>
+          <radialGradient id="fl" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#fff7de"/><stop offset=".5" stop-color="#ffd37a"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path d="M60 4 v14" stroke="#f6c76a" stroke-width="2" fill="none"/>
+        <path d="M34 22 h52 l14 22 c4 34 -6 70 -18 92 h-44 c-12 -22 -22 -58 -18 -92 z" fill="rgba(246,199,106,.08)" stroke="#f6c76a" stroke-width="1.6"/>
+        <path class="body" d="M36 26 h48 l12 20 c3 32 -6 66 -17 86 h-38 c-11 -20 -20 -54 -17 -86 z"/>
+        <path d="M44 24 q-10 50 6 112 M76 24 q10 50 -6 112 M60 24 v112" stroke="#8a5a1d" stroke-opacity=".5" stroke-width="1" fill="none"/>
+        <ellipse class="flame" cx="60" cy="108" rx="14" ry="22" fill="url(#fl)"/>
+        <rect x="42" y="136" width="36" height="8" rx="3" fill="#7a4a14"/>
+        <circle cx="60" cy="152" r="3" fill="#f6c76a"/>
+      </svg>
+    </div>
+
+    <div class="meter" aria-hidden="true"><i id="meterfill"></i></div>
+    <p class="heard" id="heard"></p>
+    <p id="status"></p>
+    <button class="sing" id="sing" type="button" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="singlabel">Tocar para cantar</span>
+    </button>
+    <button class="skip" id="skip" type="button" hidden>Não consigo cantar agora, abrir mesmo assim</button>
+  </section>
+
+  <!-- TELA 2 -->
+  <section id="invite" class="screen" hidden>
+    <p class="eyebrow" id="i-eyebrow"></p>
+    <h2 class="name" id="i-name"></h2>
+    <p class="age" id="i-age"></p>
+    <div class="when">
+      <div><b id="i-day"></b><span id="i-month"></span></div>
+      <div class="sep"></div>
+      <div><b id="i-hour"></b><span>Horas</span></div>
+    </div>
+    <p class="place" id="i-place"></p>
+    <p class="count" id="i-count"></p>
+    <nav class="actions" aria-label="Detalhes do convite">
+      <button class="act" data-open="rsvp" type="button"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/></svg></span>Confirme presença</button>
+      <button class="act" data-open="dress" type="button"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 5 3 4-2 9H9L7 12l3-4z"/></svg></span>Dress code</button>
+      <button class="act" data-open="where" type="button"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>Ver rota</button>
+    </nav>
+  </section>
+</main>
+
+<div id="scrim"></div>
+<aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <button id="close" type="button" aria-label="Fechar">×</button>
+  <div id="sheet-body"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ================== EDITE AQUI ================== */
+const CONFIG = {
+  eyebrow: "Você está convidado para o aniversário de",
+  name: "Rebeca",
+  age: "15 anos",
+  dateISO: null,            // quando souber, use o formato "2027-03-20T21:00:00-03:00"
+  venueName: "",            // quando souber, preencha o nome do local
+  venueCity: "",
+  venueAddress: "",
+  dress: {
+    note: "Aviso da aniversariante: quem não respeitar o traje vai dançar de chinelo.",
+    style: "Esporte fino",
+    colors: [["Lilás","#b9a4ee"],["Dourado","#f6c76a"],["Rosé","#e8a0bf"]],
+    exclusive: "O azul-noite é exclusivo da aniversariante."
+  },
+  whatsapp: "5511999999999",           // com DDI + DDD, só números
+  whatsappLabel: "(11) 99999-9999",
+  wordsToOpen: 6                       // quantas palavras a voz precisa reconhecer
+};
+/* ================================================== */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ev = CONFIG.dateISO ? new Date(CONFIG.dateISO) : null;
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+/* ---------- céu com lanternas ---------- */
+const cv = $('#sky'), cx = cv.getContext('2d');
+let W=0,H=0,DPR=1, boost=0, stars=[], lamps=[];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; cx.setTransform(DPR,0,0,DPR,0,0);
+  stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H*.75,r:Math.random()*1.2+.3,t:Math.random()*6}));
+  lamps=Array.from({length:16},()=>mk(true));
+}
+function mk(init){
+  const s=Math.random()*.9+.5;
+  return {x:Math.random()*W,y:init?Math.random()*H:H+40,s,v:(Math.random()*.25+.12)*s,ph:Math.random()*6,sw:Math.random()*14+6};
+}
+function draw(t){
+  cx.clearRect(0,0,W,H);
+  for(const s of stars){cx.globalAlpha=.35+.35*Math.sin(t/900+s.t);cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.3);cx.fill()}
+  cx.globalAlpha=1;
+  for(const l of lamps){
+    if(!reduce) l.y-=l.v*(1+boost*2.5);
+    if(l.y<-60){Object.assign(l,mk(false))}
+    const x=l.x+Math.sin(t/1800+l.ph)*l.sw, r=11*l.s, a=.35+.4*l.s/1.4;
+    const g=cx.createRadialGradient(x,l.y,0,x,l.y,r*4);
+    g.addColorStop(0,`rgba(255,214,130,${a})`);g.addColorStop(1,'rgba(255,214,130,0)');
+    cx.fillStyle=g;cx.beginPath();cx.arc(x,l.y,r*4,0,6.3);cx.fill();
+    cx.fillStyle=`rgba(255,233,184,${a+.25})`;
+    cx.beginPath();cx.ellipse(x,l.y,r*.62,r*.85,0,0,6.3);cx.fill();
+  }
+  requestAnimationFrame(draw);
+}
+addEventListener('resize',resize); resize(); requestAnimationFrame(draw);
+
+/* ---------- preencher convite ---------- */
+$('#i-eyebrow').textContent = CONFIG.eyebrow;
+$('#i-name').textContent = CONFIG.name;
+$('#i-age').textContent = CONFIG.age;
+if(ev){
+  $('#i-day').textContent = ev.getDate();
+  $('#i-month').textContent = MESES[ev.getMonth()];
+  $('#i-hour').textContent = String(ev.getHours()).padStart(2,'0');
+  const days = Math.ceil((ev - new Date())/864e5);
+  $('#i-count').textContent = days>1 ? `Faltam ${days} dias para a noite das lanternas` : days===1 ? 'É amanhã!' : days===0 ? 'É hoje!' : '';
+}else{
+  $('.when').innerHTML = '<div style="grid-column:1/-1"><b style="font-style:italic;font-size:2.6rem">Data a definir</b><span>Avisaremos em breve</span></div>';
+  $('.when').style.gridTemplateColumns = '1fr';
+  $('#i-count').textContent = 'A noite das lanternas está chegando';
+}
+$('#i-place').innerHTML = CONFIG.venueName ? esc(CONFIG.venueName)+'<small>'+esc(CONFIG.venueCity)+'</small>' : 'Local a definir';
+
+/* ---------- desbloqueio por voz ---------- */
+/* Reconhecimento de voz do navegador (Chrome/Edge/Android e Safari recente). Precisa de HTTPS. */
+function makeDictation(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  let rec=null, cbP=()=>{}, cbF=()=>{}, cbS=()=>{};
+  return {
+    onPartial:f=>{cbP=f}, onFinal:f=>{cbF=f}, onState:f=>{cbS=f},
+    start(){
+      return new Promise((resolve,reject)=>{
+        rec=new SR(); rec.lang='pt-BR'; rec.continuous=true; rec.interimResults=true;
+        let started=false;
+        rec.onstart=()=>{started=true; cbS({state:'listening'}); resolve();};
+        rec.onresult=e=>{
+          let interim='';
+          for(let i=e.resultIndex;i<e.results.length;i++){
+            const r=e.results[i];
+            if(r.isFinal) cbF({text:r[0].transcript}); else interim+=r[0].transcript;
+          }
+          if(interim) cbP({text:interim});
+        };
+        rec.onerror=e=>{
+          if(e.error==='not-allowed'||e.error==='service-not-allowed'){ if(!started) reject({code:'not_granted'}); }
+          else if(e.error!=='no-speech'&&e.error!=='aborted'&&!started) reject({code:'error'});
+        };
+        rec.onend=()=>cbS({state:'idle',reason:'ended'});
+        try{ rec.start(); }catch(err){ reject({code:'error'}); }
+      });
+    },
+    stop(){ try{ rec&&rec.stop(); }catch(e){} return Promise.resolve(); }
+  };
+}
+
+const lantern=$('#lantern'), meter=$('#meterfill'), status=$('#status'), heard=$('#heard');
+const singBtn=$('#sing'), skipBtn=$('#skip'), lead=$('#lead');
+let dict=null, listening=false, words=0, finalWords=0, partialWords=0, opened=false;
+const count = t => (t||'').trim().split(/\s+/).filter(Boolean).length;
+
+function setProgress(p){
+  p=Math.max(0,Math.min(1,p));
+  lantern.style.setProperty('--glow',p);
+  lantern.classList.toggle('on',p>0.05);
+  meter.style.setProperty('--p',p);
+  boost=p;
+  document.documentElement.style.setProperty('--p',p);
+}
+function update(){
+  words = finalWords + partialWords;
+  setProgress(words/CONFIG.wordsToOpen);
+  if(words>=CONFIG.wordsToOpen) openInvite();
+  else if(words>0) status.textContent = words<3 ? 'Isso, continue cantando…' : 'A lanterna está acendendo…';
+}
+function showSkip(){ skipBtn.hidden=false }
+
+(async()=>{
+  dict = makeDictation();
+  if(!dict){
+    lead.textContent = 'Este convite abre cantando, mas o microfone não está disponível neste navegador. Toque no botão para acender a lanterna.';
+    singBtn.hidden=true; skipBtn.hidden=false; skipBtn.textContent='Acender a lanterna';
+    return;
+  }
+  singBtn.hidden=false;
+  dict.onPartial(({text})=>{ partialWords=count(text); heard.textContent=text; update(); });
+  dict.onFinal(({text})=>{ finalWords+=count(text); partialWords=0; heard.textContent=text; update(); });
+  dict.onState(({state,reason})=>{
+    listening = state==='listening';
+    singBtn.setAttribute('aria-pressed',listening);
+    $('#singlabel').textContent = listening ? 'Estou ouvindo, cante!' : 'Tocar para cantar';
+    if(listening){ status.textContent='Pode cantar, a lanterna está escutando.'; }
+    else if(!opened && reason && reason!=='stopped'){ status.textContent='Parei de ouvir. Toque para tentar de novo.'; }
+  });
+  setTimeout(()=>{ if(!opened) showSkip(); }, 25000);
+})();
+
+singBtn.addEventListener('click',()=>{
+  if(!dict) return;
+  if(listening){ dict.stop(); return; }
+  finalWords=0; partialWords=0; heard.textContent='';
+  dict.start().catch(err=>{
+    if(err && err.code==='not_granted'){
+      status.textContent='Sem acesso ao microfone, então vamos acender de outro jeito.';
+      singBtn.hidden=true; showSkip();
+    } else { status.textContent='Não consegui ouvir agora. Toque para tentar de novo.'; showSkip(); }
+  });
+});
+skipBtn.addEventListener('click',()=>{
+  setProgress(1); openInvite();
+});
+
+function openInvite(){
+  if(opened) return; opened=true;
+  try{ dict && dict.stop(); }catch(e){}
+  status.textContent='A lanterna acendeu!';
+  singBtn.hidden=true; skipBtn.hidden=true;
+  $('#lwrap').classList.add('rise');
+  setTimeout(()=>{
+    $('#gate').hidden=true; $('#invite').hidden=false;
+    boost=.35; setTimeout(()=>boost=0,2500);
+  }, reduce?200:1300);
+}
+
+/* ---------- painéis ---------- */
+const sheet=$('#sheet'), scrim=$('#scrim'), body=$('#sheet-body');
+let lastFocus=null, toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2000)}
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); toast('Copiado!'); }
+  catch(e){ const el=document.querySelector('.key'); if(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);} toast('Selecionei o texto, é só copiar.'); }
+}
+const maps = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(CONFIG.venueAddress);
+const waze = 'https://waze.com/ul?q='+encodeURIComponent(CONFIG.venueAddress)+'&navigate=yes';
+
+const PANELS = {
+  rsvp(){
+    body.innerHTML = `<h2 id="sheet-title">Confirme presença</h2>
+      <p class="sub">Avise que você vem. Data e local chegam em breve.</p>
+      <label for="f-name">Seu nome e sobrenome</label>
+      <input id="f-name" type="text" autocomplete="name" placeholder="Ex.: Ana Souza">
+      <label for="f-n">Quantas pessoas vêm com você?</label>
+      <input id="f-n" type="tel" inputmode="numeric" placeholder="Ex.: 1">
+      <div class="row" style="margin-top:20px"><a id="f-go" class="btn fill" aria-disabled="true" href="#" target="_blank" rel="noopener">Confirmar no WhatsApp</a></div>
+      <p class="note">Abre uma mensagem pronta para o número ${esc(CONFIG.whatsappLabel)}. Se o WhatsApp não abrir, envie para esse número.</p>`;
+    const n=$('#f-name'), g=$('#f-n'), go=$('#f-go');
+    const upd=()=>{
+      const nm=n.value.trim(), q=g.value.replace(/\D/g,'');
+      const txt=`Oi! Aqui é ${nm||'(meu nome)'} e vou ao aniversário de ${CONFIG.name}.`+(q?` Vamos em ${+q+1} pessoas no total.`:'');
+      go.href='https://wa.me/'+CONFIG.whatsapp+'?text='+encodeURIComponent(txt);
+      go.setAttribute('aria-disabled', nm.length<3 ? 'true':'false');
+    };
+    n.oninput=g.oninput=upd; upd();
+  },
+  dress(){
+    const d=CONFIG.dress;
+    body.innerHTML = `<h2 id="sheet-title">Dress code</h2>
+      <p class="sub">${esc(d.note)}</p>
+      <dl class="kv"><div><dt>Traje</dt><dd>${esc(d.style)}</dd></div><div><dt>Cores do reino</dt><dd>${d.colors.map(c=>esc(c[0])).join(', ')}</dd></div></dl>
+      <div class="swatches">${d.colors.map(c=>`<i style="background:${esc(c[1])}" title="${esc(c[0])}"></i>`).join('')}</div>
+      <p class="note">${esc(d.exclusive)}</p>`;
+  },
+  where(){
+    if(!CONFIG.venueAddress || !ev){
+      body.innerHTML = `<h2 id="sheet-title">Local</h2>
+        <p class="sub">Ainda estamos escolhendo o lugar perfeito.</p>
+        <dl class="kv"><div><dt>Onde</dt><dd>A definir</dd></div><div><dt>Quando</dt><dd>A definir</dd></div></dl>
+        <p class="note">Assim que tudo estiver definido, o convite mostra a rota aqui.</p>`;
+      return;
+    }
+    const dt = ev.toLocaleString('pt-BR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+    body.innerHTML = `<h2 id="sheet-title">Local</h2>
+      <p class="sub">Siga as lanternas até lá. Não vale se perder.</p>
+      <dl class="kv"><div><dt>Onde</dt><dd>${esc(CONFIG.venueName)}</dd></div>
+      <div><dt>Endereço</dt><dd style="font-size:1.1rem">${esc(CONFIG.venueAddress)}</dd></div>
+      <div><dt>Quando</dt><dd style="font-size:1.1rem">${esc(dt)}</dd></div></dl>
+      <div class="row"><a class="btn fill" href="${maps}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${waze}" target="_blank" rel="noopener">Waze</a></div>`;
+  }
+};
+function openSheet(k,btn){
+  lastFocus=btn||document.activeElement; PANELS[k]();
+  sheet.classList.add('open'); scrim.classList.add('open'); sheet.scrollTop=0;
+  setTimeout(()=>$('#close').focus(),50);
+}
+function closeSheet(){
+  sheet.classList.remove('open'); scrim.classList.remove('open');
+  if(lastFocus&&lastFocus.focus) lastFocus.focus();
+}
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openSheet(b.dataset.open,b)));
+$('#close').onclick=closeSheet; scrim.onclick=closeSheet;
+addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+</script>
+
+</body>
+</html>
