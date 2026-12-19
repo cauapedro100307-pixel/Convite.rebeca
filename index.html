@@ -384,14 +384,6 @@ const PANELS = {
     };
     n.oninput=g.oninput=upd; upd();
   },
-  dress(){
-    const d=CONFIG.dress;
-    body.innerHTML = `<h2 id="sheet-title">Dress code</h2>
-      <p class="sub">${esc(d.note)}</p>
-      <dl class="kv"><div><dt>Traje</dt><dd>${esc(d.style)}</dd></div><div><dt>Cores do reino</dt><dd>${d.colors.map(c=>esc(c[0])).join(', ')}</dd></div></dl>
-      <div class="swatches">${d.colors.map(c=>`<i style="background:${esc(c[1])}" title="${esc(c[0])}"></i>`).join('')}</div>
-      <p class="note">${esc(d.exclusive)}</p>`;
-  },
   where(){
     if(!CONFIG.venueAddress || !ev){
       body.innerHTML = `<h2 id="sheet-title">Local</h2>
